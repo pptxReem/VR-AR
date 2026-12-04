@@ -1,0 +1,3 @@
+/*
+  Permissions-Policy: camera=(self), fullscreen=(self)
+  X-Content-Type-Options: nosniff
