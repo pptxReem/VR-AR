@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0B142E">
+<title>مختبر الواقع المعزز | Augmented Reality Lab</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+ "mindar-image-three":"https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+}}
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="ar"></div>
+  <div id="touch" hidden></div>
+
+  <section id="welcome" class="screen">
+    <div class="card glass">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 12 50 22v20L32 52 14 42V22z M14 22l18 10 18-10 M32 32v20" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 16V4h12 M48 4h12v12 M60 48v12H48 M16 60H4V48" fill="none" stroke="#875CFF" stroke-width="2.2"/></svg>
+      <p class="kicker">التقنيات الناشئة</p>
+      <h1 id="title">مختبر الواقع المعزز</h1>
+      <p class="en" dir="ltr">Augmented Reality Lab</p>
+      <p class="desc">اكتشفي كيف تدمج تقنية الواقع المعزز العناصر الرقمية مع البيئة الحقيقية، واستكشفي المجسمات العلمية ثلاثية الأبعاد باستخدام كاميرا جهازك.</p>
+      <button id="start" class="primary">تشغيل الواقع المعزز</button>
+      <button id="cardsBtn" class="ghost">البطاقات والمجسمات</button>
+      <button id="howBtn" class="ghost" aria-expanded="false">طريقة الاستخدام</button>
+      <ol id="how" hidden>
+        <li><b>١.</b> اسمحي باستخدام الكاميرا.</li>
+        <li><b>٢.</b> وجّهي الكاميرا نحو إحدى البطاقات التعليمية.</li>
+        <li><b>٣.</b> انتظري ظهور المجسم ثلاثي الأبعاد.</li>
+        <li><b>٤.</b> تحكّمي بالمجسم واستكشفي تفاصيله.</li>
+      </ol>
+      <p id="error" role="alert"></p>
+    </div>
+  </section>
+
+  <section id="gallery" class="screen" hidden>
+    <div class="wrap">
+      <button id="galleryClose" class="ghost">رجوع</button>
+      <p>اضغطي على الرمز الموجود في وسط البطاقة لعرض المجسم ثلاثي الأبعاد.</p>
+      <div id="cardList"></div>
+    </div>
+  </section>
+
+  <section id="viewer" hidden>
+    <div id="stage"></div>
+    <header><button id="viewerClose" class="icon" aria-label="إغلاق">✕</button><div id="viewerTitle" class="glass"></div></header>
+    <p id="viewerNote" class="glass" role="status"></p>
+  </section>
+
+  <div id="hud" hidden>
+    <header>
+      <button id="exit" class="icon" aria-label="خروج">✕</button>
+      <div id="status" class="glass" role="status"><i id="dot"></i><span id="statusText"></span></div>
+      <button id="shot" class="icon" aria-label="التقاط صورة">
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      </button>
+    </header>
+    <div id="name" class="glass" hidden></div>
+    <div id="progress" hidden><i></i></div>
+    <div id="frame"><b></b><b></b><b></b><b></b><span></span></div>
+
+    <footer id="dock" hidden>
+      <div class="tabs">
+        <button id="infoTab" class="glass" aria-expanded="false">معلومة علمية</button>
+        <button id="ctrlTab" class="glass" aria-expanded="false">أدوات التحكم</button>
+      </div>
+      <article id="info" class="sheet glass" hidden></article>
+      <div id="ctrl" class="sheet glass" hidden>
+        <div class="zoom" dir="ltr">
+          <button data-act="zoomOut" aria-label="تصغير">−</button>
+          <input id="zoom" type="range" min="40" max="220" value="100" aria-label="حجم المجسم">
+          <button data-act="zoomIn" aria-label="تكبير">+</button>
+          <output id="pct">100%</output>
+        </div>
+        <div class="grid">
+          <button data-act="near">تقريب</button><button data-act="far">إبعاد</button>
+          <button data-act="up">رفع</button><button data-act="down">خفض</button>
+          <button data-act="left">تدوير ⟲</button><button data-act="right">تدوير ⟳</button>
+          <button data-act="tilt">إمالة</button><button data-act="reset">إعادة الضبط</button>
+          <button data-act="anim" id="animBtn">إيقاف الحركة</button>
+          <button data-act="fx" id="fxBtn" hidden></button>
+          <button data-act="full" id="fullBtn">ملء الشاشة</button>
+          <button data-act="rescan">إعادة المسح</button>
+          <button data-act="stop" class="danger">إيقاف الكاميرا</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div id="preview" class="screen" hidden>
+    <div class="card glass">
+      <img id="previewImg" alt="صورة تجربة الواقع المعزز">
+      <button id="save" class="primary">حفظ الصورة</button>
+      <button id="closePreview" class="ghost">إغلاق</button>
+      <small>يمكنك أيضًا الضغط مطولًا على الصورة لحفظها. لا تُرفع الصورة إلى أي خادم.</small>
+    </div>
+  </div>
+
+  <pre id="debug" dir="ltr" hidden></pre>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
